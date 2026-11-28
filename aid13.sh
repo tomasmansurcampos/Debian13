@@ -775,7 +775,7 @@ Types: deb deb-src
 URIs: https://deb.debian.org/debian/
 Suites: $(lsb_release -cs) $(lsb_release -cs)-updates
 Components: main contrib non-free non-free-firmware
-Architectures: amd64
+#Architectures: amd64
 Enabled: yes
 Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
 
@@ -783,7 +783,7 @@ Types: deb deb-src
 URIs: https://security.debian.org/debian-security
 Suites: $(lsb_release -cs)-security
 Components: main contrib non-free non-free-firmware
-Architectures: amd64
+#Architectures: amd64
 Enabled: yes
 Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
 EOF
