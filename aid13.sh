@@ -176,6 +176,7 @@ EOF
         "gemma4:e4b"
         "granite4.2:3b"
         "granite4.2:8b"
+        "nemotron-3.5-bolt:e4b"
     )
 
     for modelo in "${modelos[@]}"; do
