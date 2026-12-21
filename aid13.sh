@@ -191,6 +191,29 @@ EOF
         ollama create "${modelo}-4k" -f /tmp/Modelfile.opt
     done
     rm -f /tmp/Modelfile.opt
+
+    cat <<"EOF" | sudo tee /usr/local/bin/delete-ollama > /dev/null
+#!/bin/bash
+
+delete_ollama()
+{
+	sudo systemctl stop ollama
+	sudo systemctl disable ollama
+	sudo rm /etc/systemd/system/ollama.service
+	
+	sudo rm -vr $(which ollama | tr 'bin' 'lib')
+	
+	sudo rm -v $(which ollama)
+	
+	sudo userdel ollama
+	sudo groupdel ollama
+	sudo rm -r /usr/share/ollama
+}
+
+delete_ollama
+EOF
+
+    sudo chmod +x /usr/local/bin/delete-ollama
 }
 
 _ytdlp()
