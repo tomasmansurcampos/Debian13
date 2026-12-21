@@ -176,7 +176,9 @@ EOF
         "gemma4:e4b"
         "granite4.2:3b"
         "granite4.2:8b"
+		"nemotron-3.5-bolt:e2b"
         "nemotron-3.5-bolt:e4b"
+		"nemotron-3.5-decision:8b"
     )
 
     for modelo in "${modelos[@]}"; do
@@ -199,7 +201,7 @@ delete_ollama()
 {
 	sudo systemctl stop ollama
 	sudo systemctl disable ollama
-	sudo rm /etc/systemd/system/ollama.service
+	sudo rm -v /etc/systemd/system/ollama.service
 	
 	sudo rm -vr $(which ollama | tr 'bin' 'lib')
 	
@@ -207,7 +209,7 @@ delete_ollama()
 	
 	sudo userdel ollama
 	sudo groupdel ollama
-	sudo rm -r /usr/share/ollama
+	sudo rm -vr /usr/share/ollama
 }
 
 delete_ollama
