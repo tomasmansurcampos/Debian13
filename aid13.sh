@@ -94,6 +94,7 @@ _flatpak()
         com.spotify.Client \
         com.github.Flacon \
         com.vscodium.codium
+		#com.play0ad.zeroad
 
     sudo ln -vsf /var/lib/flatpak/exports/bin/cc.spek.Spek /usr/local/bin/spek
     sudo ln -vsf /var/lib/flatpak/exports/bin/com.vscodium.codium /usr/local/bin/codium
