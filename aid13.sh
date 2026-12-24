@@ -467,8 +467,37 @@ EOF
 _rust()
 {
     cat <<"EOF" | sudo tee /usr/local/bin/installer-rust > /dev/null
-#!/bin/sh
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+#!/bin/bash
+
+# 1. Configuración de seguridad: 
+# -e: Sale inmediatamente si un comando falla.
+# -u: Trata las variables de entorno como archivos (útil para variables).
+# -o pipefail: Asegura que la tubería falle si *cualquier* comando falla.
+set -euo pipefail
+
+# 2. Define un archivo temporal seguro y limpio
+TEMP_SCRIPT=$(mktemp /tmp/rustup_install.XXXXXX)
+
+# 3. Descarga el script
+echo "Descargando instalador de Rust..."
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs > "$TEMP_SCRIPT"
+
+# 4. Verificar si la descarga fue exitosa
+if [ $? -ne 0 ]; then
+    echo "Error: Fallo en la descarga de Rust." >&2
+    rm -f "$TEMP_SCRIPT"
+    exit 1
+fi
+
+# 5. Establecer permisos y ejecutar
+chmod +x "$TEMP_SCRIPT"
+echo "Ejecutando instalador de Rust..."
+"$TEMP_SCRIPT" --yes
+
+# 6. Limpieza (mktemp asegura que se elimine, pero es buena práctica)
+rm -f "$TEMP_SCRIPT"
+
+echo "Instalación de Rust completada."
 EOF
     sudo chmod +x /usr/local/bin/installer-rust
     /usr/local/bin/installer-rust
