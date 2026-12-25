@@ -1034,7 +1034,7 @@ MENU_OPTIONS=(
     "latest_official_go" "Instala Go latest oficial" ON
     "ia" "Instalar IA Local y Ollama" OFF
     "go" "Instalar lenguaje Go" OFF
-    "rust" "Instalar Rust" OFF
+    "rust" "Instalar Rust" ON
     "nmap" "Compilar e instalar Nmap" OFF
     "tor" "Instalar daemon Tor base" OFF
     "ytdlp" "Instalar yt-dlp" ON
