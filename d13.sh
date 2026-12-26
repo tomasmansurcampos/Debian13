@@ -648,7 +648,7 @@ if [ "${EUID}" -eq 0 ]; then
 fi
 
 # Detener procesos activos de Steam / Proton / pressure-vessel
-pkill -f -u "$USER" '(steam|steamwebhelper|reaper|srt-bwrap|pressure-vessel)' 2>/dev/null || true
+pkill -u "$USER" -x '(steam|steamwebhelper|reaper|srt-bwrap|pressure-vessel)' 2>/dev/null || true
 
 # Purgar paquetes relacionados con Steam
 steam_pkgs="$(dpkg-query -W -f='${Package}\n' 2>/dev/null | grep -E '^(steam|steam-installer|steam-libs|steam-devices)' || true)"
