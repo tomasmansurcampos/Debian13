@@ -140,83 +140,98 @@ _wireshark()
     sudo setcap cap_net_raw,cap_net_admin=eip /usr/bin/dumpcap
 }
 
-_ia()
-{
-    cat <<"EOF" | sudo tee /usr/local/bin/installer-opencode > /dev/null
-#!/bin/bash
-curl -fsSL https://opencode.ai/v2/install | bash
-EOF
+_ia() {
+    set -euo pipefail
 
-    sudo chmod +x /usr/local/bin/installer-opencode
-    /usr/local/bin/installer-opencode
-
-    cat <<"EOF" | sudo tee /usr/local/bin/installer-ollama > /dev/null
-#!/bin/bash
-curl -fsSL https://ollama.com/install.sh | sh
-EOF
-
-    sudo chmod +x /usr/local/bin/installer-ollama
-    /usr/local/bin/installer-ollama
-    
-    sudo mkdir -p /etc/systemd/system/ollama.service.d
-    cat <<"EOF" | sudo tee /etc/systemd/system/ollama.service.d/override.conf > /dev/null
-[Service]
-Environment="OLLAMA_NUM_PARALLEL=1"
-Environment="OLLAMA_MAX_LOADED_MODELS=1"
-Environment="OLLAMA_FLASH_ATTENTION=1"
-Environment="OLLAMA_KEEP_ALIVE=0"
-EOF
-
-    sudo systemctl daemon-reload
-    sudo systemctl restart ollama
-
-    local modelos=(
+    local -a modelos=(
         "qwen2.5-coder:7b"
         "deepseek-r1:8b"
         "gemma4:e2b"
         "gemma4:e4b"
         "granite4.2:3b"
         "granite4.2:8b"
-		"nemotron-3.5-bolt:e2b"
+        "nemotron-3.5-bolt:e2b"
         "nemotron-3.5-bolt:e4b"
-		"nemotron-3.5-decision:8b"
-		"ornith:9b"
+        "nemotron-3.5-decision:8b"
+        "ornith:9b"
     )
 
+    # 1. Instaladores
+    sudo tee /usr/local/bin/installer-opencode > /dev/null <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+curl -fsSL https://opencode.ai/v2/install | bash
+EOF
+    sudo chmod +x /usr/local/bin/installer-opencode
+    /usr/local/bin/installer-opencode
+
+    sudo tee /usr/local/bin/installer-ollama > /dev/null <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+curl -fsSL https://ollama.com/install.sh | sh
+EOF
+    sudo chmod +x /usr/local/bin/installer-ollama
+    /usr/local/bin/installer-ollama
+
+    # 2. Ajuste systemd
+    sudo mkdir -p /etc/systemd/system/ollama.service.d
+    sudo tee /etc/systemd/system/ollama.service.d/override.conf > /dev/null <<'EOF'
+[Service]
+Environment="OLLAMA_NUM_PARALLEL=1"
+Environment="OLLAMA_MAX_LOADED_MODELS=1"
+Environment="OLLAMA_FLASH_ATTENTION=1"
+Environment="OLLAMA_KV_CACHE_TYPE=q8_0"
+Environment="OLLAMA_KEEP_ALIVE=5m"
+Environment="OLLAMA_NUM_THREAD=4"
+EOF
+
+    sudo systemctl daemon-reload
+    sudo systemctl restart ollama
+
+    # 3. Descarga de modelos base
     for modelo in "${modelos[@]}"; do
+        echo "Descargando $modelo..."
         ollama pull "$modelo"
     done
 
+    # 4. Variantes 4K con modelfile temporal seguro
+    local tmp_modelfile
+    tmp_modelfile="$(mktemp /tmp/Modelfile.opt.XXXXXX)"
+    trap 'rm -f "$tmp_modelfile"' RETURN
+
     for modelo in "${modelos[@]}"; do
-        cat <<EOF > /tmp/Modelfile.opt
+        cat <<EOF > "$tmp_modelfile"
 FROM $modelo
 PARAMETER num_ctx 4096
+PARAMETER num_thread 4
 EOF
-        ollama create "${modelo}-4k" -f /tmp/Modelfile.opt
+        ollama create "${modelo}-4k" -f "$tmp_modelfile"
     done
-    rm -f /tmp/Modelfile.opt
 
-    cat <<"EOF" | sudo tee /usr/local/bin/delete-ollama > /dev/null
-#!/bin/bash
+    # 5. Script de desinstalación limpio
+    sudo tee /usr/local/bin/delete-ollama > /dev/null <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
 
-delete_ollama()
-{
-	sudo systemctl stop ollama
-	sudo systemctl disable ollama
-	sudo rm -v /etc/systemd/system/ollama.service
-	
-	sudo rm -vr $(which ollama | tr 'bin' 'lib')
-	
-	sudo rm -v $(which ollama)
-	
-	sudo userdel ollama
-	sudo groupdel ollama
-	sudo rm -vr /usr/share/ollama
-}
+sudo systemctl stop ollama 2>/dev/null || true
+sudo systemctl disable ollama 2>/dev/null || true
 
-delete_ollama
+sudo rm -fv /etc/systemd/system/ollama.service
+sudo rm -rfv /etc/systemd/system/ollama.service.d
+
+if command -v ollama >/dev/null 2>&1; then
+    local bin_path lib_path
+    bin_path="$(command -v ollama)"
+    lib_path="${bin_path%/bin/ollama}/lib/ollama"
+    sudo rm -fv "$bin_path"
+    [[ -d "$lib_path" ]] && sudo rm -rfv "$lib_path"
+fi
+
+sudo rm -rfv /usr/share/ollama /var/lib/ollama
+sudo userdel ollama 2>/dev/null || true
+sudo groupdel ollama 2>/dev/null || true
+sudo systemctl daemon-reload
 EOF
-
     sudo chmod +x /usr/local/bin/delete-ollama
 }
 
