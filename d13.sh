@@ -591,11 +591,94 @@ _brave()
 
 _steam()
 {
-    sudo dpkg --add-architecture i386
-    sudo apt update
-    sudo apt install --install-recommends -y steam-installer
-    sudo apt install -y mesa-vulkan-drivers libglx-mesa0:i386 mesa-vulkan-drivers:i386 libgl1-mesa-dri:i386
-    sudo chown -R $USER:$USER $HOME
+	cat <<EOF | sudo tee /usr/local/bin/installer-steam > /dev/null
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ "${EUID}" -eq 0 ]; then
+	echo "Ejecuta installer-steam como usuario normal (usará sudo cuando corresponda)." >&2
+	exit 1
+fi
+
+export DEBIAN_FRONTEND=noninteractive
+
+sudo dpkg --add-architecture i386
+sudo apt update
+
+# Instalar steam-installer y dependencias gráficas base (con fallback si algún nombre cambió en Trixie)
+sudo apt install --install-recommends -y steam-installer
+
+pkgs=(
+	mesa-vulkan-drivers
+	mesa-vulkan-drivers:i386
+	libglx-mesa0:i386
+	libgl1-mesa-dri:i386
+)
+
+available_pkgs=()
+for pkg in "${pkgs[@]}"; do
+	if apt-cache show "$pkg" >/dev/null 2>&1; then
+		available_pkgs+=("$pkg")
+	fi
+done
+
+if [ "${#available_pkgs[@]}" -gt 0 ]; then
+	sudo apt install -y "${available_pkgs[@]}"
+fi
+
+# Reparar únicamente directorios de Steam si quedaron como root tras un primer lanzamiento fallido
+for dir in "$HOME/.steam" "$HOME/.local/share/Steam" "$HOME/.config/Valve Corporation" "$HOME/.cache/steam"; do
+	if [ -e "$dir" ]; then
+		sudo chown -R "$USER:$USER" "$dir"
+	fi
+done
+
+echo "Steam instalado. Ejecuta 'steam' para completar la descarga inicial."
+EOF
+	sudo chmod +x /usr/local/bin/installer-steam
+	/usr/local/bin/installer-steam
+
+	cat <<EOF | sudo tee /usr/local/bin/delete-steam > /dev/null
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ "${EUID}" -eq 0 ]; then
+	echo "Ejecuta delete-steam como usuario normal (usará sudo cuando corresponda)." >&2
+	exit 1
+fi
+
+# Detener procesos activos de Steam / Proton / pressure-vessel
+pkill -f -u "$USER" '(steam|steamwebhelper|reaper|srt-bwrap|pressure-vessel)' 2>/dev/null || true
+
+# Purgar paquetes relacionados con Steam
+steam_pkgs="$(dpkg-query -W -f='${Package}\n' 2>/dev/null | grep -E '^(steam|steam-installer|steam-libs|steam-devices)' || true)"
+if [ -n "$steam_pkgs" ]; then
+	# shellcheck disable=SC2086
+	sudo apt-get purge -y $steam_pkgs
+	sudo apt-get autoremove --purge -y
+fi
+
+# Eliminar rastros en el HOME del usuario
+rm -rf \
+	"$HOME/.steam" \
+	"$HOME/.steam"* \
+	"$HOME/.local/share/Steam" \
+	"$HOME/.config/Valve Corporation" \
+	"$HOME/.cache/steam" \
+	"$HOME/Steam"
+
+# Limpiar accesos directos y entradas de menú generadas por juegos
+rm -f \
+	"$HOME/.local/share/applications"/steam*.desktop \
+	"$HOME/Desktop"/steam*.desktop 2>/dev/null || true
+
+# Limpiar reglas udev o residuos en /etc y /var si existieran
+sudo rm -rf /var/cache/steam /etc/steam 2>/dev/null || true
+#sudo find /etc/apt/sources.list.d /usr/share/keyrings /etc/apt/keyrings -maxdepth 2 -name '*steam*' -delete 2>/dev/null || true
+
+echo "Limpieza de Steam completada."
+EOF
+	sudo chmod +x /usr/local/bin/delete-steam
 }
 
 _weechat()
