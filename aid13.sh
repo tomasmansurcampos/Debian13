@@ -180,6 +180,7 @@ EOF
 		"nemotron-3.5-bolt:e2b"
         "nemotron-3.5-bolt:e4b"
 		"nemotron-3.5-decision:8b"
+		"ornith:9b"
     )
 
     for modelo in "${modelos[@]}"; do
