@@ -145,9 +145,8 @@ _ia() {
 
     local -a modelos=(
         "qwen2.5-coder:7b"
+		"qwen3.5:9b"
         "deepseek-r1:8b"
-        "gemma4:e2b"
-        "gemma4:e4b"
         "granite4.2:3b"
         "granite4.2:8b"
         "nemotron-3.5-bolt:e2b"
