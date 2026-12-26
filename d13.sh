@@ -188,25 +188,78 @@ EOF
     sudo systemctl daemon-reload
     sudo systemctl restart ollama
 
-    # 3. Descarga de modelos base
-    for modelo in "${modelos[@]}"; do
-        echo "Descargando $modelo..."
-        ollama pull "$modelo"
-    done
+    # 3. Instalador de modelos base y variantes 4K
+    sudo tee /usr/local/bin/installer-local-ia-ollama > /dev/null <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
 
-    # 4. Variantes 4K con modelfile temporal seguro
-    local tmp_modelfile
-    tmp_modelfile="$(mktemp /tmp/Modelfile.opt.XXXXXX)"
-    trap 'rm -f "$tmp_modelfile"' RETURN
+if [[ $# -eq 0 ]]; then
+    echo "Uso: $0 <modelo> [modelo2 ...]" >&2
+    exit 1
+fi
 
-    for modelo in "${modelos[@]}"; do
-        cat <<EOF > "$tmp_modelfile"
+local_tmp_modelfile="$(mktemp /tmp/Modelfile.opt.XXXXXX)"
+trap 'rm -f "$local_tmp_modelfile"' EXIT
+
+for modelo in "$@"; do
+    echo "Descargando $modelo..."
+    ollama pull "$modelo"
+
+    cat <<MODEOF > "$local_tmp_modelfile"
 FROM $modelo
 PARAMETER num_ctx 4096
 PARAMETER num_thread 4
+MODEOF
+
+    echo "Creando variante ${modelo}-4k..."
+    ollama create "${modelo}-4k" -f "$local_tmp_modelfile"
+done
 EOF
-        ollama create "${modelo}-4k" -f "$tmp_modelfile"
+    sudo chmod +x /usr/local/bin/installer-local-ia-ollama
+
+    for modelo in "${modelos[@]}"; do
+        /usr/local/bin/installer-local-ia-ollama "$modelo"
     done
+
+    # 4. Borrador de modelos locales y variantes/modelfiles asociados
+    sudo tee /usr/local/bin/delete-local-ia-ollama > /dev/null <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -eq 0 ]]; then
+    echo "Uso: $0 <patron_modelo> [patron2 ...]" >&2
+    exit 1
+fi
+
+ollama_dirs=(
+    "/usr/share/ollama/.ollama/models"
+    "/var/lib/ollama/.ollama/models"
+    "${HOME}/.ollama/models"
+)
+
+for patron in "$@"; do
+    mapfile -t coincidencias < <(
+        ollama list | awk 'NR>1 {print $1}' | grep -F "$patron" || true
+    )
+
+    if [[ ${#coincidencias[@]} -gt 0 ]]; then
+        for ref in "${coincidencias[@]}"; do
+            echo "Eliminando modelo de Ollama: $ref"
+            ollama rm "$ref"
+        done
+    else
+        echo "Sin coincidencias en ollama list para: $patron"
+    fi
+
+    # Elimina archivos Modelfile residuales en disco si existen
+    for base_dir in "${ollama_dirs[@]}"; do
+        if [[ -d "$base_dir" ]]; then
+            find "$base_dir" -type f \( -iname "*Modelfile*${patron}*" -o -iname "*${patron}*Modelfile*" \) -print -delete 2>/dev/null || true
+        fi
+    done
+done
+EOF
+    sudo chmod +x /usr/local/bin/delete-local-ia-ollama
 
     # 5. Script de desinstalación limpio
     sudo tee /usr/local/bin/delete-ollama > /dev/null <<'EOF'
@@ -220,7 +273,6 @@ sudo rm -fv /etc/systemd/system/ollama.service
 sudo rm -rfv /etc/systemd/system/ollama.service.d
 
 if command -v ollama >/dev/null 2>&1; then
-    local bin_path lib_path
     bin_path="$(command -v ollama)"
     lib_path="${bin_path%/bin/ollama}/lib/ollama"
     sudo rm -fv "$bin_path"
