@@ -1,6 +1,6 @@
-# AID13 — Debian 13 Post-Installation & System Provisioning
+# d13 — Debian 13 Post-Installation & System Provisioning
 
-**AID13** es un script de automatización desarrollado en Bash para facilitar la configuración, personalización y aprovisionamiento de una instalación nueva de **Debian 13 (Trixie)**.
+**d13** es un script de automatización desarrollado en Bash para facilitar la configuración, personalización y aprovisionamiento de una instalación nueva de **Debian 13 (Trixie)**.
 
 Mediante una interfaz interactiva de terminal (TUI) basada en Whiptail, permite seleccionar individualmente diferentes componentes, herramientas, entornos de desarrollo, aplicaciones y configuraciones del sistema operativo.
 
@@ -24,7 +24,7 @@ El objetivo es reducir el trabajo manual posterior a una instalación de Debian 
 
 ## Interfaz interactiva
 
-AID13 utiliza **Whiptail** para presentar un menú de selección múltiple desde la terminal.
+d13 utiliza **Whiptail** para presentar un menú de selección múltiple desde la terminal.
 
 El usuario puede elegir qué instalar o configurar sin necesidad de modificar el código fuente ni ejecutar manualmente cada función.
 
@@ -332,13 +332,13 @@ cd debian
 Dar permisos de ejecución:
 
 ```bash
-chmod +x aid13.sh
+chmod +x d13.sh
 ```
 
 Ejecutar:
 
 ```bash
-./aid13.sh
+./d13.sh
 ```
 
 El script solicitará las credenciales de `sudo` al inicio y mantendrá activa la autenticación durante la ejecución.
@@ -347,7 +347,7 @@ El script solicitará las credenciales de `sudo` al inicio y mantendrá activa l
 
 ## Consideraciones importantes
 
-AID13 realiza modificaciones reales sobre el sistema operativo. Algunas funciones:
+d13 realiza modificaciones reales sobre el sistema operativo. Algunas funciones:
 
 - Modifican archivos de configuración en `/etc`.
 - Instalan y habilitan servicios systemd.
@@ -364,7 +364,7 @@ Las instalaciones de terceros y las versiones descargadas desde repositorios ext
 
 ## Filosofía del proyecto
 
-AID13 nace como una solución personal para automatizar el trabajo posterior a una instalación de Debian 13.
+d13 nace como una solución personal para automatizar el trabajo posterior a una instalación de Debian 13.
 
 En lugar de mantener múltiples scripts independientes o ejecutar decenas de comandos manualmente, concentra las tareas de instalación y configuración en una única herramienta modular.
 
@@ -378,5 +378,5 @@ Su diseño permite seleccionar solamente los componentes necesarios, combinar di
 
 **GitHub:** [tomasmansurcampos/debian](https://github.com/tomasmansurcampos/debian)
 
-**Script principal:** [aid13.sh](https://github.com/tomasmansurcampos/debian/blob/main/aid13.sh)
+**Script principal:** [d13.sh](https://github.com/tomasmansurcampos/debian/blob/main/d13.sh)
 
