@@ -164,7 +164,7 @@ EOF
 Environment="OLLAMA_NUM_PARALLEL=1"
 Environment="OLLAMA_MAX_LOADED_MODELS=1"
 Environment="OLLAMA_FLASH_ATTENTION=1"
-Environment="OLLAMA_KEEP_ALIVE=5m"
+Environment="OLLAMA_KEEP_ALIVE=0"
 EOF
 
     sudo systemctl daemon-reload
