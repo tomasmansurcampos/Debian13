@@ -153,7 +153,7 @@ _ia() {
         "nemotron-3.5-bolt:e2b"
         "nemotron-3.5-bolt:e4b"
         "nemotron-3.5-decision:8b"
-        "ornith:9b"
+        "ornith-1.5:9b"
     )
 
     # 1. Instaladores
