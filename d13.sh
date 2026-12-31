@@ -360,13 +360,13 @@ cd "$HOME" || exit 1
 rm -rf "$HOME/sox_ng"
 rm -rf "$HOME/.sox_ng_compiled"
     
-TAG=$(curl -s https://codeberg.org/api/v1/repos/sox_ng/sox_ng/releases/latest | jq -r .tag_name)
-if [ -z "$TAG" ] || [ "$TAG" = "null" ]; then
-    echo "Error crítico: No se pudo obtener la última versión de sox_ng desde Codeberg."
-    exit 1
-fi
+#TAG=$(curl -s https://codeberg.org/api/v1/repos/sox_ng/sox_ng/releases/latest | jq -r .tag_name)
+#if [ -z "$TAG" ] || [ "$TAG" = "null" ]; then
+#    echo "Error crítico: No se pudo obtener la última versión de sox_ng desde Codeberg."
+#    exit 1
+#fi
 
-git clone --branch "$TAG" --depth 1 https://codeberg.org/sox_ng/sox_ng.git
+git clone --depth 1 https://codeberg.org/sox_ng/sox_ng.git || exit 1
 cd "$HOME/sox_ng" || exit 1
 autoreconf -i
 ./configure
